@@ -263,23 +263,28 @@ class CodeGenerator(AbstractASTVisitor):
 
     co = CodeObject()
 
-    if expr.lval:
-      expr = self.rvalify(expr)
-
-    co.code.extend(expr.code)
-
     if expr.type is Scope.Type.INT:
+      if expr.lval:
+        expr = self.rvalify(expr)
+
+      co.code.extend(expr.code)
       co.code.append(PutI(expr.temp))
+
     elif expr.type is Scope.Type.FLOAT:
+      if expr.lval:
+        expr = self.rvalify(expr)
+
+      co.code.extend(expr.code)
       co.code.append(PutF(expr.temp))
-    elif expr.type is Scope.Type.STRING:
-      co.code.append(PutS(expr.temp))
+
     else:
-      raise Exception("Bad type in write node")
-    
-    co.type = None
-    co.lval = False
-    co.temp = expr.temp
+      assert(expr.isVar())
+      
+      address = self.generateAddrFromVariable(expr)
+      temp = self.generateTemp(Scope.Type.INT)
+      co.code.append(La(temp, address))
+      co.code.append(PutS(temp))
+
     return co
 
   
